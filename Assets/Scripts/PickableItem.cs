@@ -1,20 +1,27 @@
 using UnityEngine;
 
+public enum ItemType { Material, Food, Drink, Note, Tool }
+
 public class PickableItem : MonoBehaviour
 {
     [Header("物品信息")]
     public string itemName = "纸条";
+    public ItemType itemType = ItemType.Material;
     public AudioClip pickupSound;
 
-    [Header("特殊用途")]
-    public bool isBattery = false;    // 电池：拾取即充电，不进背包
+    [Header("消耗品参数")]
+    public float statRestore = 40f;    // Food/Drink：恢复量
 
-    [Header("纸条内容")]
+    [Header("电池（拾取即充电，不进背包）")]
+    public bool isBattery = false;
+
+    [Header("纸条内容（消耗品/材料留空）")]
     [TextArea(3, 10)]
-    public string noteContent = "";   // 纸条写内容，电池留空
+    public string noteContent = "";
 
     public void PickUp()
     {
+        // —— 电池：充电不进包 ——
         if (isBattery)
         {
             var battery = FindObjectOfType<FlashlightController>();
@@ -28,24 +35,35 @@ public class PickableItem : MonoBehaviour
                 Debug.LogError("[PickableItem] 场景里找不到 FlashlightController，电池没充上！");
             }
         }
+        // —— 消耗品：进包，供背包点击使用 ——
+        else if (itemType == ItemType.Food || itemType == ItemType.Drink)
+        {
+            if (Inventory.Instance == null)
+            {
+                Debug.LogError("[PickableItem] Inventory.Instance 为空！");
+                return;
+            }
+            Inventory.Instance.AddItem(itemName);
+            Debug.Log($"拾取了：{itemName}（消耗品，背包中点击使用）");
+        }
+        // —— 纸条：直接阅读不进包 ——
+        else if (itemType == ItemType.Note || !string.IsNullOrEmpty(noteContent))
+        {
+            if (NoteReader.Instance != null)
+                NoteReader.Instance.OpenNote(noteContent);
+            else
+                Debug.LogError("[PickableItem] 场景里没有 NoteReader！纸条内容无法显示");
+        }
+        // —— 材料/工具：进包 ——
         else
         {
             if (Inventory.Instance == null)
             {
-                Debug.LogError("[PickableItem] Inventory.Instance 为空！场景里是否有挂 Inventory 脚本的物体？");
+                Debug.LogError("[PickableItem] Inventory.Instance 为空！");
                 return;
             }
             Inventory.Instance.AddItem(itemName);
             Debug.Log($"拾取了：{itemName}");
-
-            // 有内容 → 立刻弹出阅读面板
-            if (!string.IsNullOrEmpty(noteContent))
-            {
-                if (NoteReader.Instance != null)
-                    NoteReader.Instance.OpenNote(noteContent);
-                else
-                    Debug.LogError("[PickableItem] 场景里没有 NoteReader！纸条内容无法显示");
-            }
         }
 
         if (pickupSound != null)

@@ -14,6 +14,10 @@ public class PlayerInteraction : MonoBehaviour
 
     private PickableItem currentItem;       // 当前瞄准的可拾取物
 
+    public static PlayerInteraction Instance;
+    void Awake() { Instance = this; }
+
+
     void Update()
     {
         DetectItem();

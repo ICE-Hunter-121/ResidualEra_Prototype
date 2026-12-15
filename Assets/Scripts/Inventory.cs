@@ -43,4 +43,15 @@ public class Inventory : MonoBehaviour
     {
         return items.Contains(name);
     }
+
+    // 移除物品（消耗品使用后调用）
+    public void RemoveItem(string name)
+    {
+        if (items.Contains(name))
+        {
+            items.Remove(name);
+            Debug.Log($"[背包] 移除 {name}，剩余 {items.Count} 件");
+        }
+    }
+
 }
